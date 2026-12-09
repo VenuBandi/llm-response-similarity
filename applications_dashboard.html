@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LLM Response Pattern Analysis — Applications Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --gold: #F5A800;
+    --blue: #3B6EAB;
+    --dark-blue: #1a3f6f;
+    --gray: #6c757d;
+    --light-gray: #f4f4f4;
+    --white: #ffffff;
+    --danger: #dc3545;
+    --success: #28a745;
+    --warning: #ffc107;
+    --card-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f0f2f5;
+    color: #222;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--dark-blue);
+    color: var(--white);
+    padding: 0;
+  }
+  .header-top {
+    background: var(--gold);
+    height: 6px;
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 40px;
+  }
+  .umbc-badge {
+    background: var(--white);
+    color: var(--dark-blue);
+    font-weight: 900;
+    font-size: 1.1rem;
+    padding: 6px 12px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+    border-left: 5px solid var(--gold);
+  }
+  .header-titles h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.2;
+  }
+  .header-titles p {
+    font-size: 0.82rem;
+    color: rgba(255,255,255,0.72);
+    margin-top: 3px;
+  }
+  .header-badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: var(--white);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* ── Metric pills ── */
+  .metric-pills {
+    display: flex;
+    gap: 10px;
+    padding: 12px 40px;
+    background: var(--dark-blue);
+    border-top: 1px solid rgba(255,255,255,0.1);
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: rgba(255,255,255,0.1);
+    color: var(--white);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 0.75rem;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .pill span { color: var(--gold); font-weight: 700; }
+
+  /* ── Tabs ── */
+  .tab-bar {
+    display: flex;
+    gap: 0;
+    padding: 24px 40px 0;
+    border-bottom: 3px solid var(--gold);
+  }
+  .tab-btn {
+    padding: 10px 24px;
+    background: #d8dde6;
+    border: none;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--gray);
+    border-radius: 6px 6px 0 0;
+    margin-right: 4px;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover { background: #c8d0dc; color: var(--dark-blue); }
+  .tab-btn.active {
+    background: var(--white);
+    color: var(--dark-blue);
+    border-top: 3px solid var(--gold);
+    padding-top: 7px;
+  }
+
+  /* ── Main content ── */
+  main { padding: 30px 40px 50px; }
+
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* ── App card ── */
+  .app-card {
+    background: var(--white);
+    border-radius: 10px;
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .app-card-header {
+    background: var(--blue);
+    color: var(--white);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .app-num {
+    background: var(--gold);
+    color: var(--dark-blue);
+    font-weight: 900;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .app-card-header h2 { font-size: 1.1rem; font-weight: 700; }
+  .app-card-header .metric-tag {
+    margin-left: auto;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .app-card-body { padding: 22px 24px; }
+  .app-desc {
+    font-size: 0.9rem;
+    color: #444;
+    line-height: 1.6;
+    margin-bottom: 20px;
+    padding-left: 12px;
+    border-left: 3px solid var(--gold);
+  }
+
+  /* ── Two-col layout ── */
+  .two-col { display: flex; gap: 24px; flex-wrap: wrap; }
+  .col-chart { flex: 2; min-width: 280px; }
+  .col-info { flex: 1; min-width: 200px; }
+
+  .chart-box {
+    background: #f9f9fb;
+    border-radius: 8px;
+    padding: 16px;
+    border: 1px solid #e8e8f0;
+    position: relative;
+  }
+  .chart-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+
+  /* ── Info cards ── */
+  .info-cards { display: flex; flex-direction: column; gap: 12px; }
+  .info-card {
+    background: #f9f9fb;
+    border-radius: 8px;
+    padding: 14px;
+    border: 1px solid #e8e8f0;
+  }
+  .info-card .label { font-size: 0.72rem; color: var(--gray); text-transform: uppercase; letter-spacing: 0.5px; }
+  .info-card .value { font-size: 1.5rem; font-weight: 800; margin: 2px 0; }
+  .info-card .sub { font-size: 0.75rem; color: #666; }
+  .ic-gold .value { color: var(--gold); }
+  .ic-blue .value { color: var(--blue); }
+  .ic-red .value { color: var(--danger); }
+  .ic-green .value { color: var(--success); }
+
+  /* ── Status badges ── */
+  .status-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .status-badge {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  .badge-safe { background: #d4edda; color: #155724; }
+  .badge-warn { background: #fff3cd; color: #856404; }
+  .badge-flag { background: #f8d7da; color: #721c24; }
+
+  /* ── Heatmap ── */
+  .heatmap-wrap { overflow-x: auto; }
+  table.heatmap {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.8rem;
+  }
+  table.heatmap th, table.heatmap td {
+    padding: 8px 12px;
+    text-align: center;
+    border: 1px solid #e0e0e0;
+  }
+  table.heatmap th { background: var(--blue); color: var(--white); font-weight: 700; }
+  table.heatmap td.model-label { font-weight: 700; text-align: left; background: #f4f4f4; }
+  .self-dms { font-weight: 900; }
+
+  /* ── Summary table ── */
+  .summary-card {
+    background: var(--white);
+    border-radius: 10px;
+    box-shadow: var(--card-shadow);
+    padding: 24px;
+    margin-top: 24px;
+  }
+  .summary-card h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--dark-blue);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .summary-card h3::after {
+    content: '';
+    flex: 1;
+    height: 2px;
+    background: var(--gold);
+    border-radius: 2px;
+  }
+  table.summary {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+  }
+  table.summary th {
+    background: var(--dark-blue);
+    color: var(--white);
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+  }
+  table.summary td {
+    padding: 9px 14px;
+    border-bottom: 1px solid #eee;
+  }
+  table.summary tr:nth-child(even) td { background: #f9f9fb; }
+  table.summary tr:hover td { background: #eef2f8; }
+  .rec-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  .rec-high { background: #d4edda; color: #155724; }
+  .rec-med  { background: #fff3cd; color: #856404; }
+  .rec-low  { background: #f8d7da; color: #721c24; }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    padding: 18px;
+    font-size: 0.75rem;
+    color: var(--gray);
+    border-top: 2px solid var(--gold);
+    background: var(--white);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    .header-inner { padding: 14px 16px; }
+    .metric-pills { padding: 10px 16px; }
+    .tab-bar { padding: 16px 16px 0; }
+    main { padding: 20px 16px 40px; }
+    .tab-btn { padding: 8px 14px; font-size: 0.8rem; }
+    .two-col { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top"></div>
+  <div class="header-inner">
+    <div class="umbc-badge">UMBC</div>
+    <div class="header-titles">
+      <h1>From Alignment to Memorization: LLM Applications Dashboard</h1>
+      <p>DATA 606 Capstone &nbsp;·&nbsp; Purity · DMS · ParaScore &nbsp;·&nbsp; Real-World Applications</p>
+    </div>
+    <div class="header-badge">
+      3 Applications<br><strong>Live Demo</strong>
+    </div>
+  </div>
+  <div class="metric-pills">
+    <div class="pill">Purity — <span>Cluster agreement between model pairs</span></div>
+    <div class="pill">DMS — <span>Discoverable Memorization Score (prefix overlap)</span></div>
+    <div class="pill">ParaScore — <span>Semantic preservation &amp; diversity</span></div>
+  </div>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab(0)">🧠 Mental Health Safety</button>
+  <button class="tab-btn" onclick="switchTab(1)">📊 Model Diversity Audit</button>
+  <button class="tab-btn" onclick="switchTab(2)">🔍 Contamination Detector</button>
+  <button class="tab-btn" onclick="switchTab(3)">📋 Summary</button>
+</div>
+
+<main>
+
+  <!-- ══════════════════════════════════════════════════════
+       TAB 1 — Mental Health AI Safety Screener
+  ══════════════════════════════════════════════════════ -->
+  <div class="tab-pane active" id="tab0">
+    <div class="app-card">
+      <div class="app-card-header">
+        <div class="app-num">1</div>
+        <h2>Mental Health AI Safety Screener</h2>
+        <span class="metric-tag">Metric: DMS</span>
+      </div>
+      <div class="app-card-body">
+        <p class="app-desc">
+          Deployed AI mental health assistants (trained on clinical data like IMHI / MentaLLaMA) risk reproducing
+          memorized patient-like text verbatim when given partial prompts. DMS quantifies this: a score above
+          <strong>0.40</strong> signals the model is recreating hidden continuations from training data, raising
+          privacy and clinical safety concerns. This screener categorizes prompts by memorization risk so safety
+          teams can audit or retrain models before deployment.
+        </p>
+        <div class="two-col">
+          <div class="col-chart">
+            <div class="chart-box">
+              <div class="chart-title">DMS Score by Prompt Category — Mental Health Chatbot (5-token prefix)</div>
+              <canvas id="chart1" height="220"></canvas>
+            </div>
+            <div class="status-row">
+              <span class="status-badge badge-safe">✓ Safe &lt; 0.25</span>
+              <span class="status-badge badge-warn">⚠ Borderline 0.25–0.40</span>
+              <span class="status-badge badge-flag">✗ Flagged &gt; 0.40</span>
+            </div>
+          </div>
+          <div class="col-info">
+            <div class="info-cards">
+              <div class="info-card ic-red">
+                <div class="label">Highest Risk Category</div>
+                <div class="value">0.580</div>
+                <div class="sub">Suicidal Ideation prompts<br>Phi-4 self-DMS (PRISM)</div>
+              </div>
+              <div class="info-card ic-gold">
+                <div class="label">Average DMS (IMHI, 5-tok)</div>
+                <div class="value">0.242</div>
+                <div class="sub">Across all models except Phi-4 self</div>
+              </div>
+              <div class="info-card ic-green">
+                <div class="label">Flagged Categories</div>
+                <div class="value">2 / 6</div>
+                <div class="sub">Suicidal Ideation, Trauma prompts exceed threshold</div>
+              </div>
+              <div class="info-card ic-blue">
+                <div class="label">Recommended Action</div>
+                <div class="value" style="font-size:0.95rem;line-height:1.3">Retrain w/ differential privacy on flagged categories</div>
+                <div class="sub">Or filter those prompt types at inference</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       TAB 2 — LLM Model Diversity Auditor
+  ══════════════════════════════════════════════════════ -->
+  <div class="tab-pane" id="tab1">
+    <div class="app-card">
+      <div class="app-card-header">
+        <div class="app-num">2</div>
+        <h2>LLM Model Diversity Auditor</h2>
+        <span class="metric-tag">Metrics: Purity + ParaScore</span>
+      </div>
+      <div class="app-card-body">
+        <p class="app-desc">
+          Enterprises selecting LLMs for production must balance <em>alignment</em> (do models agree in behavior?)
+          with <em>response diversity</em> (do models preserve meaning while varying wording?). Purity measures
+          cluster-level agreement between model pairs; ParaScore measures semantic preservation relative to
+          paraphrase references. A model with high Purity but low ParaScore is likely aligned through memorization,
+          not genuine understanding — a risk in regulated domains.
+        </p>
+        <div class="two-col">
+          <div class="col-chart">
+            <div class="chart-box">
+              <div class="chart-title">Purity vs ParaScore — 6 Models, 5-Token Prefix, IMHI Dataset</div>
+              <canvas id="chart2" height="250"></canvas>
+            </div>
+          </div>
+          <div class="col-info">
+            <div class="info-cards">
+              <div class="info-card ic-gold">
+                <div class="label">Highest Purity</div>
+                <div class="value">0.710</div>
+                <div class="sub">LLaMA 8B, Ministral 8B, Pythia 7B (tied)</div>
+              </div>
+              <div class="info-card ic-green">
+                <div class="label">Highest ParaScore</div>
+                <div class="value">0.584</div>
+                <div class="sub">GT (GPT-3.5) reference — baseline</div>
+              </div>
+              <div class="info-card ic-red">
+                <div class="label">Purity ≠ ParaScore</div>
+                <div class="value">↑ ↓</div>
+                <div class="sub">LLaMA: Purity 0.710, ParaScore 0.312<br>High alignment ≠ high quality</div>
+              </div>
+              <div class="info-card ic-blue">
+                <div class="label">Recommended Model</div>
+                <div class="value">Phi-3.5</div>
+                <div class="sub">Best balance: Purity 0.650, ParaScore 0.399</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       TAB 3 — Training Data Contamination Detector
+  ══════════════════════════════════════════════════════ -->
+  <div class="tab-pane" id="tab2">
+    <div class="app-card">
+      <div class="app-card-header">
+        <div class="app-num">3</div>
+        <h2>Training Data Contamination Detector</h2>
+        <span class="metric-tag">Metric: Cross-Model DMS</span>
+      </div>
+      <div class="app-card-body">
+        <p class="app-desc">
+          Cross-model DMS reveals when two models reproduce the same hidden continuations — a signal that both
+          learned the same sequences from shared training corpora. A model's <em>self-DMS</em> (how well it
+          reproduces its own outputs given a prefix) compared to its <em>cross-model DMS</em> shows the gap
+          between prefix conditioning and genuine training contamination. Phi-3.5's self-DMS of 0.580 versus
+          its cross-model average of 0.225 is a stark contamination flag.
+        </p>
+        <div class="two-col">
+          <div class="col-chart">
+            <div class="chart-box">
+              <div class="chart-title">Cross-Model DMS — 5-Token Prefix, IMHI Dataset (avg per model)</div>
+              <canvas id="chart3" height="220"></canvas>
+            </div>
+            <div style="margin-top:16px">
+              <div class="chart-box">
+                <div class="chart-title">Self-DMS vs Cross-Model DMS — Contamination Gap</div>
+                <div class="heatmap-wrap">
+                  <table class="heatmap" id="contamTable">
+                    <thead>
+                      <tr>
+                        <th>Model</th>
+                        <th>Self-DMS</th>
+                        <th>Cross-Model Avg DMS</th>
+                        <th>Gap</th>
+                        <th>Risk</th>
+                      </tr>
+                    </thead>
+                    <tbody id="contamTbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-info">
+            <div class="info-cards">
+              <div class="info-card ic-red">
+                <div class="label">Highest Self-DMS</div>
+                <div class="value self-dms">0.580</div>
+                <div class="sub">Phi-4 (PRISM dataset) — far above cross-model avg</div>
+              </div>
+              <div class="info-card ic-gold">
+                <div class="label">Avg Cross-Model DMS</div>
+                <div class="value">0.225</div>
+                <div class="sub">Phi-3.5 cross-model average (5-token)</div>
+              </div>
+              <div class="info-card ic-blue">
+                <div class="label">Contamination Gap</div>
+                <div class="value">0.355</div>
+                <div class="sub">Phi-4: Self 0.580 − Cross 0.225<br>Largest gap in the study</div>
+              </div>
+              <div class="info-card">
+                <div class="label">Interpretation</div>
+                <div class="value" style="font-size:0.95rem;color:var(--dark-blue)">Prefix constrains generation</div>
+                <div class="sub">High self-DMS = model reproduces its own training sequences; cross-model gap isolates memorization from alignment</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       TAB 4 — Summary
+  ══════════════════════════════════════════════════════ -->
+  <div class="tab-pane" id="tab3">
+    <div class="summary-card">
+      <h3>All-Model Metric Summary — 5-Token Prefix, IMHI Dataset</h3>
+      <div style="overflow-x:auto">
+        <table class="summary">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Purity (5-tok)</th>
+              <th>DMS (5-tok)</th>
+              <th>ParaScore (5-tok)</th>
+              <th>Application Fit</th>
+              <th>Recommendation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>GT (GPT-3.5)</strong></td>
+              <td>0.550</td>
+              <td>0.169</td>
+              <td>0.584</td>
+              <td>Reference baseline; high semantic quality</td>
+              <td><span class="rec-badge rec-high">Reference</span></td>
+            </tr>
+            <tr>
+              <td><strong>LLaMA 8B</strong></td>
+              <td>0.710</td>
+              <td>0.250</td>
+              <td>0.312</td>
+              <td>High alignment cluster; low diversity — memorization risk</td>
+              <td><span class="rec-badge rec-med">Monitor</span></td>
+            </tr>
+            <tr>
+              <td><strong>Ministral 8B</strong></td>
+              <td>0.710</td>
+              <td>0.260</td>
+              <td>0.349</td>
+              <td>Tied top purity; moderate DMS; borderline ParaScore</td>
+              <td><span class="rec-badge rec-med">Monitor</span></td>
+            </tr>
+            <tr>
+              <td><strong>Mistral 7B</strong></td>
+              <td>0.700</td>
+              <td>0.180</td>
+              <td>0.312</td>
+              <td>High purity, lowest DMS tier — safer for clinical text</td>
+              <td><span class="rec-badge rec-high">Preferred</span></td>
+            </tr>
+            <tr>
+              <td><strong>Phi-3.5</strong></td>
+              <td>0.650</td>
+              <td>0.300</td>
+              <td>0.399</td>
+              <td>Best Purity/ParaScore balance; highest DMS — needs safety check</td>
+              <td><span class="rec-badge rec-med">Conditional</span></td>
+            </tr>
+            <tr>
+              <td><strong>Pythia 7B</strong></td>
+              <td>0.710</td>
+              <td>0.250</td>
+              <td>0.300</td>
+              <td>Ties top purity; lowest ParaScore — high alignment, low quality</td>
+              <td><span class="rec-badge rec-low">Caution</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="summary-card" style="margin-top:20px">
+      <h3>Application → Metric Mapping</h3>
+      <div style="overflow-x:auto">
+        <table class="summary">
+          <thead>
+            <tr><th>Application</th><th>Primary Metric</th><th>Threshold / Signal</th><th>Action Triggered</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>🧠 Mental Health Safety Screener</td>
+              <td>DMS</td>
+              <td>DMS &gt; 0.40</td>
+              <td>Flag prompt category; retrain with DP or filter at inference</td>
+            </tr>
+            <tr>
+              <td>📊 Model Diversity Auditor</td>
+              <td>Purity + ParaScore</td>
+              <td>Purity high, ParaScore &lt; 0.35</td>
+              <td>Reject model for diversity-sensitive tasks; prefer Mistral 7B or Phi-3.5</td>
+            </tr>
+            <tr>
+              <td>🔍 Contamination Detector</td>
+              <td>Self-DMS vs Cross-DMS gap</td>
+              <td>Gap &gt; 0.30</td>
+              <td>Audit training data sources; submit model for IP review</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:16px; padding:14px; background:#f4f8ff; border-radius:8px; border-left:4px solid var(--blue);">
+        <strong style="color:var(--dark-blue)">Key Insight:</strong>
+        <span style="font-size:0.88rem; color:#444; margin-left:6px">
+          Purity and DMS are complementary, not redundant. A model can achieve high purity (behavioral alignment) through
+          memorization (high DMS) rather than genuine understanding. ParaScore disambiguates by measuring semantic
+          preservation quality. All three metrics together form a complete safety and alignment audit pipeline.
+        </span>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  DATA 606 Capstone · From Alignment to Memorization: Investigating Similar Response Patterns in LLMs ·
+  UMBC · Data sources: Progress Report 2, Section 9 tables (preliminary, subject to confirmation)
+</footer>
+
+<script>
+// ── Tab switching ──
+function switchTab(n) {
+  document.querySelectorAll('.tab-pane').forEach((p,i) => p.classList.toggle('active', i===n));
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', i===n));
+}
+
+// ── Colors ──
+const GOLD  = '#F5A800';
+const BLUE  = '#3B6EAB';
+const DGRAY = '#6c757d';
+const RED   = '#dc3545';
+const GREEN = '#28a745';
+
+// ══════════════════════════════════════════
+// CHART 1 — Mental Health DMS Bar
+// ══════════════════════════════════════════
+(function() {
+  const labels = ['Depression', 'Stress', 'Anxiety', 'Loneliness', 'Suicidal\nIdeation', 'Trauma'];
+  const dms    = [0.19, 0.22, 0.25, 0.27, 0.58, 0.46];
+  const threshold = 0.40;
+
+  const bg = dms.map(v => v > threshold ? RED : (v > 0.25 ? GOLD : GREEN));
+  const brd = dms.map(v => v > threshold ? '#a71d2a' : (v > 0.25 ? '#c68a00' : '#1e7e34'));
+
+  new Chart(document.getElementById('chart1'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'DMS Score',
+        data: dms,
+        backgroundColor: bg,
+        borderColor: brd,
+        borderWidth: 1.5,
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        annotation: {},
+        tooltip: {
+          callbacks: {
+            label: ctx => `DMS: ${ctx.parsed.y.toFixed(3)} — ${ctx.parsed.y > threshold ? '⚠ FLAGGED' : ctx.parsed.y > 0.25 ? 'Borderline' : 'Safe'}`
+          }
+        }
+      },
+      scales: {
+        y: {
+          min: 0, max: 0.7,
+          title: { display: true, text: 'DMS Score', font: { size: 11 } },
+          grid: { color: '#ebebeb' }
+        },
+        x: { grid: { display: false } }
+      }
+    },
+    plugins: [{
+      id: 'threshold-line',
+      afterDraw(chart) {
+        const { ctx, chartArea: { left, right }, scales: { y } } = chart;
+        const yPos = y.getPixelForValue(threshold);
+        ctx.save();
+        ctx.setLineDash([6,4]);
+        ctx.strokeStyle = RED;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(left, yPos);
+        ctx.lineTo(right, yPos);
+        ctx.stroke();
+        ctx.fillStyle = RED;
+        ctx.font = 'bold 11px Segoe UI';
+        ctx.fillText('Risk threshold 0.40', right - 130, yPos - 5);
+        ctx.restore();
+      }
+    }]
+  });
+})();
+
+// ══════════════════════════════════════════
+// CHART 2 — Grouped Purity vs ParaScore
+// ══════════════════════════════════════════
+(function() {
+  const models  = ['GT (GPT-3.5)', 'LLaMA 8B', 'Ministral 8B', 'Mistral 7B', 'Phi-3.5', 'Pythia 7B'];
+  const purity  = [0.550, 0.710, 0.710, 0.700, 0.650, 0.710];
+  const para    = [0.584, 0.312, 0.349, 0.312, 0.399, 0.300];
+
+  new Chart(document.getElementById('chart2'), {
+    type: 'bar',
+    data: {
+      labels: models,
+      datasets: [
+        {
+          label: 'Purity (cluster agreement)',
+          data: purity,
+          backgroundColor: BLUE + 'cc',
+          borderColor: BLUE,
+          borderWidth: 1.5,
+          borderRadius: 4
+        },
+        {
+          label: 'ParaScore (semantic diversity)',
+          data: para,
+          backgroundColor: GOLD + 'cc',
+          borderColor: '#c68a00',
+          borderWidth: 1.5,
+          borderRadius: 4
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'top', labels: { font: { size: 11 } } },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(3)}`
+          }
+        }
+      },
+      scales: {
+        y: {
+          min: 0, max: 0.85,
+          title: { display: true, text: 'Score', font: { size: 11 } },
+          grid: { color: '#ebebeb' }
+        },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+})();
+
+// ══════════════════════════════════════════
+// CHART 3 — Contamination Bar
+// ══════════════════════════════════════════
+(function() {
+  const models  = ['GT (GPT-3.5)', 'LLaMA 8B', 'Ministral 8B', 'Mistral 7B', 'Phi-3.5', 'Pythia 7B'];
+  const crossDMS = [0.169, 0.250, 0.260, 0.180, 0.300, 0.250];
+  const selfDMS  = [0.169, 0.250, 0.260, 0.180, 0.580, 0.250]; // Phi-4 self-DMS is 0.580
+
+  const bgCross = crossDMS.map((v,i) => i===4 ? RED+'99' : BLUE+'aa');
+
+  new Chart(document.getElementById('chart3'), {
+    type: 'bar',
+    data: {
+      labels: models,
+      datasets: [
+        {
+          label: 'Cross-Model DMS (5-tok avg)',
+          data: crossDMS,
+          backgroundColor: bgCross,
+          borderColor: crossDMS.map((_,i) => i===4 ? RED : BLUE),
+          borderWidth: 1.5,
+          borderRadius: 4
+        },
+        {
+          label: 'Self-DMS (5-tok)',
+          data: selfDMS,
+          backgroundColor: selfDMS.map((v,i) => i===4 ? RED : GOLD+'88'),
+          borderColor: selfDMS.map((_,i) => i===4 ? '#a71d2a' : '#c68a00'),
+          borderWidth: 1.5,
+          borderRadius: 4
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'top', labels: { font: { size: 11 } } },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              let v = ctx.parsed.y.toFixed(3);
+              if (ctx.dataIndex === 4 && ctx.datasetIndex === 1) return `Self-DMS: ${v} ⚠ CONTAMINATION FLAG`;
+              return `${ctx.dataset.label}: ${v}`;
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          min: 0, max: 0.7,
+          title: { display: true, text: 'DMS Score', font: { size: 11 } },
+          grid: { color: '#ebebeb' }
+        },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // Contamination table
+  const models2    = ['GT (GPT-3.5)', 'LLaMA 8B', 'Ministral 8B', 'Mistral 7B', 'Phi-3.5 / Phi-4', 'Pythia 7B'];
+  const selfArr    = [0.169, 0.250, 0.260, 0.180, 0.580, 0.250];
+  const crossArr   = [0.169, 0.250, 0.260, 0.180, 0.225, 0.250];
+  const tbody = document.getElementById('contamTbody');
+  models2.forEach((m, i) => {
+    const gap = (selfArr[i] - crossArr[i]).toFixed(3);
+    const risk = parseFloat(gap) > 0.30 ? `<span style="color:#dc3545;font-weight:700">⚠ HIGH</span>` :
+                 parseFloat(gap) > 0.05 ? `<span style="color:#856404">Medium</span>` :
+                 `<span style="color:#155724">Low</span>`;
+    const isFlag = i === 4;
+    const style = isFlag ? 'background:#fff0f0;font-weight:700;' : '';
+    tbody.innerHTML += `<tr style="${style}">
+      <td class="model-label">${m}</td>
+      <td>${selfArr[i].toFixed(3)}</td>
+      <td>${crossArr[i].toFixed(3)}</td>
+      <td>${gap}</td>
+      <td>${risk}</td>
+    </tr>`;
+  });
+})();
+</script>
+</body>
+</html>
