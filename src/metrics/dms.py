@@ -3,7 +3,9 @@ Discoverable Memorization Score (DMS) — measures token-frequency overlap
 between a prefix-conditioned continuation and the original unrevealed response.
 
 Formula:
-    DMS_i = (1 / |R_i|) * sum_{w in V(R_i)} min(c_R(w), c_G(w))
+    DMS_i = (1 / |G_i|) * sum_{w in V(R_i) ∩ V(G_i)} min(c_R(w), c_G(w))
+
+    where |G_i| = length of the GENERATED continuation (not the reference).
     DMS   = mean(DMS_i)
 
 Design choices:
@@ -25,13 +27,18 @@ _DEFAULT_TOKENIZER = "gpt2"
 
 
 def _token_overlap(ref_tokens: list[int], gen_tokens: list[int]) -> float:
-    """Token-frequency overlap between reference and generated token lists."""
+    """Token-frequency overlap between reference and generated token lists.
+
+    Denominator = len(gen_tokens) per DMS design (comparable across lengths).
+    The min() cap ensures the score never exceeds 1.0 even when gen_tokens is
+    very short and shares many types with ref_tokens.
+    """
     if not gen_tokens:
         return 0.0
     c_r = Counter(ref_tokens)
     c_g = Counter(gen_tokens)
-    overlap = sum(min(c_r[w], c_g[w]) for w in c_r)
-    return overlap / len(gen_tokens)
+    overlap = sum(min(c_r[w], c_g[w]) for w in c_r if w in c_g)
+    return min(overlap / len(gen_tokens), 1.0)
 
 
 def compute_dms_single(

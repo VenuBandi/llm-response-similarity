@@ -24,6 +24,28 @@ The framework serves as a **response similarity metric** suite for researchers w
 
 ---
 
+## Try It
+
+```bash
+# 1. Clone
+git clone https://github.com/VenuBandi/llm-response-similarity.git
+cd llm-response-similarity
+
+# 2. Install
+pip install -r requirements.txt
+
+# 3. Run the interactive tools locally
+python3 -m http.server 8771
+# → open http://localhost:8771/tools/applications_dashboard.html
+
+# 4. Run the evaluation pipeline on sample data
+python src/evaluate.py --responses_dir data --output results/metrics.json
+```
+
+> **Sample data:** `data/sample_prompts.jsonl` contains 10 IMHI-style mental health prompts with pre-computed Purity, DMS, and ParaScore values for LLaMA 8B — enough to verify the pipeline end-to-end.
+
+---
+
 ## Quick Links
 
 | Resource | Link |

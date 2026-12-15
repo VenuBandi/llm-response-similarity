@@ -45,7 +45,7 @@ def compute_parascore(
     reference_responses: list[str],
     reference_paraphrases: list[list[str]],
     lam: float = 0.6,
-    gamma: float = 1.0,
+    gamma: float = 0.5,
     encoder_name: str = "all-MiniLM-L6-v2",
     eps: float = 1e-8,
 ) -> dict:
@@ -60,6 +60,9 @@ def compute_parascore(
         lam:                   Lambda mixing weight (0.6 for IMHI domain).
         gamma:                 Normalization constant for distance clipping.
         encoder_name:          Sentence-BERT model name.
+        gamma:                 Distance normalization constant. Must be < 1.0
+                               since cosine distances are in [0,1]; gamma=0.5
+                               maps the mid-range distance to C_i=0.5.
         eps:                   Small constant to avoid division by zero.
 
     Returns:

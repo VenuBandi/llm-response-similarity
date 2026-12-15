@@ -14,8 +14,10 @@ Usage:
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent))
 from metrics import compute_purity, compute_dms, compute_dms_gap, compute_parascore
 
 
