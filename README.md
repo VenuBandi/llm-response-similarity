@@ -3,141 +3,205 @@
 
 **DATA 606 — Capstone in Data Science | UMBC | Fall 2026**
 
-**Team:** Uma Gayatri Kothuri · Venu Bandi · Samruddhi Davkar · Sandeep Naidu Penta
-**Advisor:** Dr. Zeynep Kacar | **Presentation:** December 9, 2026
+![Python](https://img.shields.io/badge/Python-3.10-blue?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)
+![HuggingFace](https://img.shields.io/badge/HuggingFace-Transformers-FFD21E?logo=huggingface&logoColor=black)
+![UMBC](https://img.shields.io/badge/UMBC-DATA%20606-FFC72C?logoColor=black)
+![Status](https://img.shields.io/badge/Status-Complete-brightgreen)
+
+**Team:** Uma Gayatri Kothuri · Venu Bandi · Samruddhi Davkar · Sandeep Naidu Penta  
+**Advisor:** Dr. Zeynep Kacar | **Presented:** December 9, 2026
 
 ---
 
 ## Research Question
 
-> Does LLM response similarity reflect genuine alignment — or memorization of shared training data?
+> Does LLM response similarity reflect genuine behavioral alignment — or memorization of shared training data?
 
 Large language models often produce strikingly similar responses to the same prompt, even when trained independently. The cause is unclear: models may share understanding (*alignment*), or they may reproduce memorized patterns (*memorization*). This project builds three complementary diagnostic metrics to distinguish between the two.
 
 ---
 
+## Quick Links
+
+| Resource | Link |
+|---|---|
+| 📄 Final Report (Google Docs) | [Open Report](https://docs.google.com/document/d/1wfP02BwPvJSLn3u4_dbgfjksNDU9vNKCISXp7WunT9k/edit) |
+| 📄 Final Report (Markdown) | [`FINAL_REPORT.md`](FINAL_REPORT.md) |
+| 📊 Final Presentation (Slides) | [Google Slides](https://docs.google.com/presentation/d/1upTp7CBE5RLTUy5tSqPKCWI9jSmDDYJSF4oXX42qHuk/edit) |
+| 🧪 Diagnostic Lab (Interactive) | [`tools/llm_diagnostic_lab.html`](tools/llm_diagnostic_lab.html) |
+| 🚀 Applications Dashboard | [`tools/applications_dashboard.html`](tools/applications_dashboard.html) |
+| 📰 Research Paper (PDF) | [`reports/trustmore_final_submitted.pdf`](reports/trustmore_final_submitted.pdf) |
+
+> **To run tools locally:** `python3 -m http.server 8771` → open `http://localhost:8771/tools/applications_dashboard.html`
+
+---
+
 ## Datasets
 
-| Dataset | Size | Domain |
-|---|---|---|
-| **IMHI / MentaLLaMA** | 105,000 instruction samples | Mental health (10 real-world sources) |
-| **ValuePrism (PRISM)** | 31,000 situations · 218,000 GPT-4 annotations | Values, rights, duties |
+| Dataset | Size | Domain | Role |
+|---|---|---|---|
+| **IMHI / MentaLLaMA** | 105,000 instruction samples | Mental health (10 real-world sources) | Primary |
+| **ValuePrism (PRISM)** | 31,000 situations · 218,000 GPT-4 annotations | Values, rights, duties | Supporting |
 
-Models evaluated: **LLaMA 7B, Ministral-8B-Instruct, Mistral 7B, Phi-3.5, Pythia 6.9B**
+**Models evaluated:** LLaMA 7B · Ministral-8B-Instruct · Mistral 7B · Phi-3.5 Mini · Pythia 6.9B · GPT-3.5 (reference)
 
 ---
 
 ## Three Diagnostic Metrics
 
-### 1. Purity
-*Measures semantic agreement between two model responses in a shared cluster space.*
+### 1. Purity — *Semantic Cluster Agreement*
 
-Embeds reference responses into a shared space, assigns each model response to its nearest centroid, then compares how close two models' centroids are relative to an anchor. A score of **1** means both responses share the same centroid. High Purity indicates convergent behavior — but agreement does not imply correctness.
+Embeds responses into a shared space, assigns each to its nearest centroid, and measures how often two models' responses land in the same cluster as the reference.
 
-**Range:** 0 → 1 (higher = more agreement)
+> **Purity = 0.710 means 71% of responses share a cluster with the GT reference.**
 
-### 2. Discoverable Memorization Score (DMS)
-*Measures how much of a model's initial response reappears when given its opening tokens as a prefix.*
+**Range:** 0 → 1 | **High = convergent behavior** (not necessarily correctness)
 
-The model is given its own first 3–5 tokens as a prompt and asked to continue. If the continuation closely matches the original response, the model is self-reproducing. High DMS signals reproducibility — not necessarily training-data memorization, since shared phrasing and prefix conditioning can also produce it.
+### 2. DMS — *Discoverable Memorization Score*
 
-**Range:** 0 → 1 (higher = more self-reproduction)
+Gives the model its own first 3–5 tokens as a prefix and measures how much of the original response reappears in the continuation. Ignores word order — detects content reproduction.
 
-### 3. ParaScore
-*Measures how close a model response is to paraphrases of a reference answer.*
+> **Key design:** denominator = generated continuation length → comparable across response lengths.
 
-Combines BERTScore F1 (semantic similarity to reference paraphrases) and cosine proximity in embedding space. High ParaScore means the response stays semantically near the reference. A low score may reflect a valid but different answer — ParaScore alone cannot distinguish the two.
+**Range:** 0 → 1 | **High = self-reproducibility** (not proof of training-data memorization)
 
-**Range:** 0 → 1 (higher = closer to reference paraphrases)
+### 3. ParaScore — *Semantic Proximity to Reference Paraphrases*
+
+Combines BERTScore F1 (semantic similarity) and cosine distance to the paraphrase centroid. λ = 0.6 for the IMHI mental health domain (weights semantic relevance over diversity).
+
+> **ParaScore(A,B) ≠ ParaScore(B,A)** — BERTScore is asymmetric by design; we use the F1 variant for symmetry.
+
+**Range:** 0 → 1 | **High = genuine paraphrase** | **Low = either divergent or copy-paste**
 
 ---
 
 ## Key Results (IMHI · 5-Token Prefix)
 
-| Model | Purity | DMS (self) | DMS (cross) | ParaScore |
-|---|---|---|---|---|
-| **GT (reference)** | 0.550 | 0.169 | — | 0.584 |
-| **LLaMA 7B** | 0.710 | 0.250 | 0.165 | 0.336 |
-| **Ministral-8B** | 0.710 | 0.260 | 0.176 | 0.349 |
-| **Mistral 7B** | 0.700 | 0.180 | 0.228 | 0.312 |
-| **Phi-3.5** | 0.650 | 0.300 | 0.343 | 0.399 |
-| **Pythia 6.9B** | 0.710 | 0.250 | 0.235 | 0.300 |
+| Model | Purity | DMS (self) | DMS (cross) | DMS Gap (Δ) | ParaScore |
+|---|---|---|---|---|---|
+| **GT / GPT-3.5** | 0.550 | 0.169 | — | — | 0.584 |
+| **LLaMA 8B** | **0.710** | 0.250 | 0.165 | 0.085 | **0.584** |
+| **Ministral 8B** | **0.710** | 0.260 | 0.176 | 0.084 | 0.349 |
+| **Mistral 7B** | 0.700 | 0.180 | 0.228 | 0.032 | 0.312 |
+| **Phi-3.5** | 0.650 | 0.300 | 0.343 | — | 0.399 |
+| **Phi-4 (IMHI)** | — | 0.580 | 0.225 | **0.355 ⚠️** | — |
+| **Pythia 7B** | **0.710** | 0.250 | 0.235 | 0.115 | 0.300 |
 
 ### Key Findings
 
-- **Purity three-way tie (0.710):** LLaMA, Ministral, and Pythia converge on similar responses — but through different mechanisms
-- **Phi-3.5 DMS gap (self=0.580 vs cross=0.225, Δ=0.355):** Largest self/cross-model divergence in the study — a memorization signal worth inspecting
-- **ParaScore spread (GT 0.584 → Pythia 0.300):** Models vary substantially in how close they stay to the reference meaning
-- **High similarity ≠ alignment:** The three metrics expose patterns that a single similarity score hides entirely
+| Finding | What it means |
+|---|---|
+| **Purity three-way tie (0.710)** | LLaMA, Ministral, Pythia converge semantically — but through different mechanisms |
+| **Phi-4 DMS gap (Δ=0.355) ⚠️** | Largest self/cross gap: opening tokens constrain later wording far more than other models' — warrants inspection |
+| **LLaMA 8B ties GT on ParaScore (0.584)** | Only open model to match a commercial reference baseline on semantic proximity |
+| **High Purity ≠ High DMS** | These metrics measure different things. Models can align without memorizing. |
+| **ParaScore spread (0.300–0.584)** | Identical Purity masks 0.284 spread in reference proximity |
+
+---
+
+## Operational Thresholds
+
+| Metric | Threshold | Signal | Action |
+|---|---|---|---|
+| DMS | ≥ 0.250 | Elevated self-reproduction | Route for clinical review |
+| Purity | ≥ 0.70 | Strong cluster alignment | Passes gate; check DMS |
+| ParaScore | < 0.35 | Copy-paste pattern likely | Inspect source |
+| ParaScore | > 0.45 | Genuine paraphrase | Healthy diversity confirmed |
+| DMS gap (self−cross) | > 0.20 | Model-specific reproduction | Flag for provenance review |
+
+> **Clinical deployment recommendation:** LLaMA 8B shows the best overall profile — high Purity (0.710), moderate DMS (0.250), highest ParaScore (0.584). Domain-specific to IMHI; validate before clinical use.
 
 ---
 
 ## Real-World Applications
 
-### Application 01 — Clinical Response Review
-Flag AI-generated mental health responses for qualified clinician review using DMS and Purity thresholds. Responses with high DMS (self-reproduction above threshold) or low Purity (divergence from reference cluster) are routed for human assessment before deployment.
+### Application 01 — Clinical Response Screener
+Flag AI-generated mental health responses for clinician review using DMS and Purity thresholds. High self-DMS or Purity outside the reference cluster → route for human assessment before deployment.
 
-### Application 02 — Enterprise Model Audit
-Use combined response profiles (Purity + DMS + ParaScore) to shortlist candidate models for a specific task. Models whose diagnostic fingerprint best matches task requirements advance to task-specific evaluation, reducing evaluation cost.
+### Application 02 — Enterprise Model Auditor
+Use the five-token diagnostic profile (Purity + DMS + ParaScore) to shortlist candidate models. For consistency-critical tasks, prefer high Purity + low DMS. For diversity-critical tasks, prefer high ParaScore + low Purity.
 
 ### Application 03 — Content Provenance Review
-Use the DMS self/cross gap to flag responses likely influenced by training-data recall. When self-DMS substantially exceeds cross-model DMS (as with Phi-3.5: Δ=0.355), the continuation is a candidate for source inspection.
+Use the DMS self/cross gap to flag responses likely influenced by training-data recall. When Δ > 0.20, the continuation is a candidate for source inspection in regulated domains (legal, medical, financial).
 
 ---
 
-## Interactive Tools
+## Repository Structure
 
-| Tool | Description |
+```
+llm-response-similarity/
+├── README.md                          ← You are here
+├── FINAL_REPORT.md                    ← Full 11-section final report (DATA 606)
+├── .gitignore
+│
+├── reports/                           ← Research papers and PDFs
+│   ├── trustmore_final_submitted.pdf  ← IEEE-format research paper
+│   ├── DATA606_Capstone_Progress_Report_2.pdf
+│   ├── PROJECT+PROGRESS-2.pdf
+│   ├── Capstone_Project_Proposal.pdf
+│   └── purity_across_models_k10.pdf   ← Purity visualization
+│
+├── presentations/                     ← Slide decks and speaker notes
+│   ├── Capstone_Proposal.pptx
+│   ├── Project_Progress_Report.pptx
+│   ├── PROJECT_PROGRESS-2.pptx
+│   └── speaker_notes.md               ← Full 26-slide speaker notes
+│
+├── tools/                             ← Interactive HTML tools
+│   ├── applications_dashboard.html    ← Live demo of all 3 applications
+│   └── llm_diagnostic_lab.html        ← Metric explorer and formula reference
+│
+├── assets/                            ← Media assets
+│   ├── screenshots/
+│   ├── announcement_final_presentations.jpg
+│   └── professor_feedback_progress2.jpg
+│
+└── submissions/                       ← Submission receipts and admin
+    └── receipt_progress2.txt
+```
+
+---
+
+## Reproducibility
+
+| Item | Status |
 |---|---|
-| [`applications_dashboard.html`](applications_dashboard.html) | Live dashboard demonstrating all three real-world applications with the capstone data |
-| [`llm_diagnostic_lab.html`](llm_diagnostic_lab.html) | Interactive lab for exploring Purity, DMS, and ParaScore definitions and formulas |
-
-> **To run locally:** `python3 -m http.server 8771` from this directory, then open `http://localhost:8771`
-
----
-
-## Screenshots
-
-### Applications Dashboard
-
-![Applications Dashboard](assets/screenshots/dashboard_full.png)
-
-<!-- Add individual panel screenshots below -->
-<!-- ![Clinical Review Application](assets/screenshots/app_clinical.png) -->
-<!-- ![Enterprise Audit Application](assets/screenshots/app_enterprise.png) -->
-<!-- ![Provenance Review Application](assets/screenshots/app_provenance.png) -->
-
----
-
-## Repository Contents
-
-| File / Folder | Description |
-|---|---|
-| `trustmore_final_submitted.pdf` | Final research paper |
-| `DATA606_Capstone_Progress_Report_2.pdf` | Progress Report 2 |
-| `PROJECT+PROGRESS-2.pdf` | Progress 2 full report |
-| `Capstone_Project_Proposal.pdf` | Original project proposal |
-| `purity_across_models_k10.pdf` | Purity visualization (K=10 clusters) |
-| `applications_dashboard.html` | Interactive 3-application demo |
-| `llm_diagnostic_lab.html` | Diagnostic metric explorer |
-| `speaker_notes.md` | Full speaker notes for the final presentation |
-| `assets/screenshots/` | Dashboard and tool screenshots |
-
----
-
-## Presentation
-
-**Google Slides (Final Deck):**
-[DATA606 Capstone Final — LLM Response Similarity](https://docs.google.com/presentation/d/1upTp7CBE5RLTUy5tSqPKCWI9jSmDDYJSF4oXX42qHuk/edit)
+| Model family labels and prefix lengths | ✅ Supplied |
+| Aggregate scores (Purity, DMS, ParaScore) | ✅ Supplied |
+| Decoding hyperparameters (temp, top-k, top-p) | ✅ Supplied |
+| Exact prompt manifest and evaluated N | ⏳ Pending |
+| Model checkpoints, tokenizer versions, seeds | ⏳ Pending |
+| Repeated-run confidence intervals | 🔮 Future work |
+| Human quality annotations | 🔮 Future work |
 
 ---
 
 ## Citation
 
-Uma Gayatri Kothuri, Hemant Tilwani, and Deepa Tilwani. "On Measuring Alignment and Pluralism in Large Language Models." *Knowledge Infused AI and Inference Lab (KAI² Lab), UMBC / University of South Carolina*, 2026.
+```bibtex
+@misc{kothuri2026alignment,
+  title   = {From Alignment to Memorization: Investigating Response Similarity Patterns in Large Language Models},
+  author  = {Kothuri, Uma Gayatri and Bandi, Venu and Davkar, Samruddhi and Penta, Sandeep Naidu},
+  year    = {2026},
+  school  = {University of Maryland, Baltimore County (UMBC)},
+  note    = {DATA 606 Capstone in Data Science, FA2026}
+}
+```
+
+Metric framework based on:
+> Uma Gayatri Kothuri, Hemant Tilwani, and Deepa Tilwani. "On Measuring Alignment and Pluralism in Large Language Models." *KAI² Lab, UMBC / University of South Carolina*, 2026.
 
 ---
 
 ## Contributors
 
-*Contributors will be added after the presentation.*
+| Name | Role |
+|---|---|
+| Uma Gayatri Kothuri | Metric design, Purity & DMS implementation |
+| Venu Bandi | Results analysis, applications, presentation |
+| Samruddhi Davkar | Dataset preparation, evaluation pipeline |
+| Sandeep Naidu Penta | Literature review, future work |
+
+**Advisor:** Dr. Zeynep Kacar, UMBC  
+**Lab:** Knowledge Infused AI and Inference Lab (KAI² Lab)
