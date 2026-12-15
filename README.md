@@ -31,7 +31,6 @@ Large language models often produce strikingly similar responses to the same pro
 | 📊 Final Presentation (Slides) | [Google Slides](https://docs.google.com/presentation/d/1upTp7CBE5RLTUy5tSqPKCWI9jSmDDYJSF4oXX42qHuk/edit) |
 | 🧪 Diagnostic Lab (Interactive) | [`tools/llm_diagnostic_lab.html`](tools/llm_diagnostic_lab.html) |
 | 🚀 Applications Dashboard | [`tools/applications_dashboard.html`](tools/applications_dashboard.html) |
-| 📰 Research Paper (PDF) | [`reports/trustmore_final_submitted.pdf`](reports/trustmore_final_submitted.pdf) |
 
 > **To run tools locally:** `python3 -m http.server 8771` → open `http://localhost:8771/tools/applications_dashboard.html`
 
@@ -136,7 +135,6 @@ llm-response-similarity/
 ├── .gitignore
 │
 ├── reports/                           ← Research papers and PDFs
-│   ├── trustmore_final_submitted.pdf  ← IEEE-format research paper
 │   ├── DATA606_Capstone_Progress_Report_2.pdf
 │   ├── PROJECT+PROGRESS-2.pdf
 │   ├── Capstone_Project_Proposal.pdf

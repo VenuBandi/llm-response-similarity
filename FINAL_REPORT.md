@@ -434,7 +434,6 @@ The repository contains all project artifacts, interactive tools, and documentat
 
 | File / Folder | Description |
 | --- | --- |
-| `trustmore_final_submitted.pdf` | Final research paper |
 | `DATA606_Capstone_Progress_Report_2.pdf` | Progress Report 2 |
 | `PROJECT+PROGRESS-2.pdf` | Progress 2 full report |
 | `Capstone_Project_Proposal.pdf` | Original project proposal |
@@ -468,7 +467,6 @@ Then open `http://localhost:8771/applications_dashboard.html`
 | Purity visualization | `purity_across_models_k10.pdf` | Full purity chart at K=10 clusters across all models and prefix lengths |
 | Speaker notes | `speaker_notes.md` | Full 20–25 min speaker notes for all 15 presentation slides with timing and rotation assignments |
 | Progress Report 2 | `DATA606_Capstone_Progress_Report_2.pdf` | Full metric formulation derivations including equations (1)–(22) in Appendix A of that report |
-| Final paper | `trustmore_final_submitted.pdf` | Complete IEEE-format research paper with all experimental details |
 
 **Reproducibility Record (Status)**
 
