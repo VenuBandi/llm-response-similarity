@@ -55,10 +55,10 @@ python src/evaluate.py --responses_dir data --output results/metrics.json
 | 📄 Final Report (Google Docs) | [Open Report](https://docs.google.com/document/d/1wfP02BwPvJSLn3u4_dbgfjksNDU9vNKCISXp7WunT9k/edit) |
 | 📄 Final Report (Markdown) | [`FINAL_REPORT.md`](FINAL_REPORT.md) |
 | 📊 Final Presentation (Slides) | [Google Slides](https://docs.google.com/presentation/d/1upTp7CBE5RLTUy5tSqPKCWI9jSmDDYJSF4oXX42qHuk/edit) |
-| 🧪 Diagnostic Lab (Interactive) | [`tools/llm_diagnostic_lab.html`](tools/llm_diagnostic_lab.html) |
-| 🚀 Applications Dashboard | [`tools/applications_dashboard.html`](tools/applications_dashboard.html) |
+| 🧪 Diagnostic Lab (Interactive) | [**Open Live →**](https://venubandi.github.io/llm-response-similarity/tools/llm_diagnostic_lab.html) |
+| 🚀 Applications Dashboard | [**Open Live →**](https://venubandi.github.io/llm-response-similarity/tools/applications_dashboard.html) |
 
-> **To run tools locally:** `python3 -m http.server 8771` → open `http://localhost:8771/tools/applications_dashboard.html`
+> **Live:** [Applications Dashboard](https://venubandi.github.io/llm-response-similarity/tools/applications_dashboard.html) · [Diagnostic Lab](https://venubandi.github.io/llm-response-similarity/tools/llm_diagnostic_lab.html) — no install needed, opens directly in browser.
 
 ---
 
