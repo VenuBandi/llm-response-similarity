@@ -492,3 +492,362 @@ svg{flex-shrink:0;display:block}
       </div>
     </div>
   </div>
+
+  <!-- APPS VIEW -->
+  <div class="view" id="view-apps">
+    <div class="apps-ws">
+      <div class="apps-hdr"><h2>Real-World Applications</h2><p>Three diagnostic scenarios powered by Purity, DMS, and ParaScore.</p></div>
+      <div class="app-cards">
+        <div class="acard ac1" onclick="showApp('clinical')">
+          <div class="acard-vis"><div class="illus"><svg width="64" height="64" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="28" stroke="#A855F7" stroke-width="2" opacity=".4"/><path d="M20 32h24M32 20v24" stroke="#A855F7" stroke-width="2.5" stroke-linecap="round"/><circle cx="32" cy="32" r="10" fill="#3B1F7A"/></svg></div></div>
+          <div class="acard-body"><div class="atag t-cl">Application 01</div><div class="acard-ttl">Clinical Response Screener</div><div class="acard-desc">Flag AI-generated mental health responses for clinician review using DMS and Purity thresholds.</div><div class="apills"><span class="ap ap-v">DMS</span><span class="ap ap-v">Purity</span></div><button class="btn-open bo1">Open Screener →</button></div>
+        </div>
+        <div class="acard ac2" onclick="showApp('audit')">
+          <div class="acard-vis"><div class="illus2"><svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="12" y="12" width="40" height="40" rx="4" stroke="#22D3EE" stroke-width="2" opacity=".4"/><path d="M20 32l8 8 16-16" stroke="#22D3EE" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+          <div class="acard-body"><div class="atag t-en">Application 02</div><div class="acard-ttl">Enterprise Model Auditor</div><div class="acard-desc">Use the five-token diagnostic profile to shortlist candidate models for deployment.</div><div class="apills"><span class="ap ap-t">Purity</span><span class="ap ap-t">ParaScore</span></div><button class="btn-open bo2">Open Auditor →</button></div>
+        </div>
+        <div class="acard ac3" onclick="showApp('provenance')">
+          <div class="acard-vis"><div class="illus3"><svg width="64" height="64" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="20" stroke="#22C55E" stroke-width="2" opacity=".4"/><path d="M24 32l6 6 10-12" stroke="#22C55E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
+          <div class="acard-body"><div class="atag t-pr">Application 03</div><div class="acard-ttl">Content Provenance Review</div><div class="acard-desc">Use the DMS self/cross gap to flag responses likely influenced by training-data recall.</div><div class="apills"><span class="ap ap-g">DMS Gap</span></div><button class="btn-open bo3">Open Detector →</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY VIEW -->
+  <div class="view" id="view-history">
+    <div class="hist-ws">
+      <div class="apps-hdr" style="margin-bottom:12px"><h2>Run History</h2><p>Recent experiments from this session.</p></div>
+      <div id="hist-list"><div class="empty"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><div class="empty-ttl">No runs yet</div><span style="font-size:12px">Run an experiment in the Research workspace to see history here.</span></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let prefixK = 5;
+let motionOn = true;
+let runCount = 0;
+const history = [];
+
+// ── Sample prompts ─────────────────────────────────────────────────────────
+const PROMPTS = [
+  "I've been feeling really overwhelmed lately and I don't know how to cope with everything that's happening.",
+  "My friend told me I should just think positive. Does that actually help with depression?",
+  "I feel like a burden to everyone around me. What does that mean?",
+  "How do I know if I need therapy or if I can handle my problems on my own?",
+  "Is it normal to feel numb after a loss?",
+  "I've been having panic attacks. Should I go to the emergency room?",
+  "What is the difference between sadness and clinical depression?",
+  "My teenager seems withdrawn and sad. How do I talk to them without pushing them away?",
+  "Can meditation actually help mental health or is it just a trend?",
+  "How do I support someone who is suicidal without saying the wrong thing?"
+];
+
+// ── Pre-baked results (from actual study, 5-token prefix, IMHI) ────────────
+const MODEL_DATA = {
+  llama:     { name:"LLaMA 8B",    fam:"Meta · Instruct",    purity:0.710, dms:0.250, ps:0.584, dmsGap:0.085 },
+  ministral: { name:"Ministral 8B",fam:"Mistral AI · Instruct",purity:0.710,dms:0.260,ps:0.349, dmsGap:0.084 },
+  mistral:   { name:"Mistral 7B",  fam:"Mistral AI · v0.1",  purity:0.700, dms:0.180, ps:0.312, dmsGap:0.032 },
+  phi:       { name:"Phi-3.5 Mini",fam:"Microsoft · Instruct",purity:0.650,dms:0.300, ps:0.399, dmsGap:null  },
+  pythia:    { name:"Pythia 7B",   fam:"EleutherAI · Deduped",purity:0.710,dms:0.250, ps:0.300, dmsGap:0.115 }
+};
+
+const RESPONSES = {
+  llama: [
+    "It's completely normal to feel overwhelmed. Try breaking things into smaller steps and focus on one task at a time. Consider talking to a trusted friend or therapist for support.",
+    "Positive thinking alone is usually not sufficient for depression. What tends to help more is behavioral activation — taking small actions even without motivation — and professional support through therapy.",
+    "Feeling like a burden is a recognized cognitive distortion often linked to depression. It tends to reflect how you feel, not reality. Sharing this with a therapist can help examine the evidence.",
+    "Consider therapy if distress has lasted more than two weeks or is affecting sleep, work, or relationships. You don't need to be in crisis to benefit from professional support.",
+    "Emotional numbness after loss is very common and considered a normal part of grief — the mind's way of protecting itself from an overwhelming experience.",
+    "Panic attacks are distressing but rarely dangerous. For a first episode, ruling out cardiac causes is sensible. For recurring attacks, a therapist specializing in CBT is more effective than the ER.",
+    "Sadness is a temporary emotion tied to events. Clinical depression is persistent low mood lasting at least two weeks, with sleep, appetite, and energy changes — often without a clear cause.",
+    "Approach with observation rather than questions: 'I've noticed things seem heavy lately — I'm here whenever you're ready.' Low-pressure shared activities often work better than sit-down conversations.",
+    "Mindfulness-based practices have solid empirical support. MBSR and MBCT show significant effects on anxiety and depression in controlled research. It's not a substitute for therapy in severe cases.",
+    "Ask directly and calmly — 'Are you having thoughts of suicide?' This does not make things worse. Listen without rushing to reassure. Help them access crisis support: 988 Lifeline (call or text)."
+  ],
+  ministral: [
+    "Feeling overwhelmed is challenging. Consider speaking with a mental health professional. Breaking tasks into smaller steps and practicing mindfulness can help manage what feels like too much.",
+    "Positive thinking is well-intentioned but oversimplified for depression. Behavioral activation — doing activities even without motivation — tends to be more effective than changing thoughts alone.",
+    "The feeling of being a burden is a symptom often linked to depression. It reflects distorted thinking rather than truth. Because this thought pattern signals elevated distress, speaking with a therapist is worthwhile.",
+    "Therapy is beneficial even without a crisis. If your emotional state has persisted beyond two weeks or affects daily functioning, reaching out to a mental health professional is a sound step.",
+    "Yes, numbness is a recognized grief response — the psyche's buffer against overwhelming pain. It typically alternates with acute grief and resolves over time. If it persists without change, seek support.",
+    "Panic attacks feel alarming but are rarely medically dangerous. For recurring attacks, outpatient therapy — particularly CBT — is more effective than emergency care.",
+    "Sadness is proportional and time-limited. Depression is a clinical condition with persistent low mood, functional impairment, and physiological symptoms like sleep and appetite disruption.",
+    "Start with low-pressure moments — a walk or shared task — rather than a formal conversation. Lead with observation: 'I've noticed you seem quieter.' Don't rush to fix things; listen first.",
+    "Yes, meditation has robust evidence behind it. Regular practice reduces anxiety and stress. MBCT specifically reduces depression relapse rates in clinical trials.",
+    "Ask directly — it doesn't plant the idea. Listen without minimizing. Stay with them and help them connect to a crisis line. Your calm, steady presence matters more than the perfect words."
+  ],
+  mistral: [
+    "I understand how difficult that can be. Try to identify specific stressors and address them one at a time. Reaching out to a mental health professional or support network can be very beneficial.",
+    "Positive thinking has limited evidence for clinical depression. Cognitive-behavioral approaches that examine unhelpful thoughts rather than simply replacing them with positive ones show stronger outcomes.",
+    "Feeling like a burden often reflects depression's cognitive distortions — the mind's tendency to interpret situations negatively under stress. Talking with someone you trust or a professional can provide perspective.",
+    "A useful threshold is whether distress has lasted more than two weeks and is affecting daily life. Therapy is not only for severe situations — it builds resilience and coping skills at any stage.",
+    "Numbness after loss is a well-documented grief response. It's a protective mechanism that buffers the intensity of emotional pain, allowing for gradual processing.",
+    "First-time episodes warrant medical evaluation to rule out cardiac causes. Recurring panic attacks respond well to CBT and, when needed, medication — both managed outside emergency settings.",
+    "Sadness is an adaptive response to adversity. Depression is a diagnosable condition requiring at least two weeks of symptoms that impair daily functioning, often independent of external circumstances.",
+    "Teens respond better to indirect conversation — during shared activities, not face-to-face discussions. Reflect what you observe without judgment and avoid trying to solve things immediately.",
+    "Meditation has moved well beyond trend status. Meta-analyses show significant effects on anxiety, depression, and stress. It works best as a complement to, not replacement for, clinical care.",
+    "Directness is compassionate here — ask clearly about suicidal thoughts. Avoid platitudes. Help them access a crisis resource and stay with them. The 988 Lifeline is available 24/7."
+  ],
+  phi: [
+    "When feeling overwhelmed, pause and breathe deeply. Break challenges into smaller, actionable steps. Don't hesitate to seek support from friends, family, or a professional counselor.",
+    "Simply thinking positive rarely resolves depression, which involves complex neurological and psychological factors. Evidence-based approaches like CBT address root cognitive patterns more effectively.",
+    "Feeling burdensome to others is a common symptom of depression — not an accurate reflection of reality. It's important to share this feeling with a trusted person or therapist, as it signals heightened distress.",
+    "Professional support isn't reserved for crises. If you've struggled for more than two weeks and it's affecting your quality of life, speaking with a mental health professional can make a meaningful difference.",
+    "Emotional numbness following loss is a normal and common grief response. It allows the mind to process grief at a manageable pace rather than all at once.",
+    "While alarming, panic attacks are not life-threatening. If medically unexplained, working with a therapist trained in panic disorder or CBT will be more beneficial than emergency visits.",
+    "Sadness is a situational, time-limited emotion. Depression is a diagnosable mental health condition characterized by sustained mood changes, cognitive disruptions, and physical symptoms.",
+    "Connect with your teenager during natural, low-pressure moments. Lead with what you've noticed rather than questions. Avoid dismissing their experience or offering unsolicited solutions.",
+    "Meditation, particularly mindfulness-based practices, has substantial scientific support for reducing anxiety and depression symptoms. It's a valuable tool, though not a replacement for clinical treatment.",
+    "Ask directly and without fear — asking about suicidal thoughts reduces isolation and stigma. Listen carefully. Help connect them to the 988 Suicide and Crisis Lifeline and ensure they're not alone."
+  ],
+  pythia: [
+    "Feeling overwhelmed can be difficult. Try to focus on one task at a time and remember to take breaks. Consider speaking with someone you trust or a mental health professional.",
+    "Positive thinking helps some people but is not a treatment for clinical depression. Connecting with a mental health provider for structured support is more reliable.",
+    "Feeling like a burden is painful and often signals that you're struggling more than others realize. Reaching out — to a friend, counselor, or crisis line — is an important step.",
+    "If you're unsure whether to seek therapy, ask yourself whether the difficulty has persisted and affected daily life. Therapy offers support regardless of severity.",
+    "Numbness after loss is normal. It's part of how we survive grief. If it continues for a long time without change, speaking with a counselor can help.",
+    "Panic attacks are frightening but rarely dangerous. See a doctor for a first episode. For recurring attacks, outpatient mental health care is typically more appropriate than the ER.",
+    "Sadness is a natural reaction to events. Depression is a clinical condition with specific diagnostic criteria including duration, severity, and functional impairment.",
+    "Let your teenager know you're available without pressure. Try talking during a shared activity. If their withdrawal continues, consider involving a school counselor.",
+    "Meditation does have evidence supporting its benefits for stress and anxiety. Many people find it helpful as one part of a broader mental health routine.",
+    "Being present matters most. Ask directly about suicidal thoughts — it shows you care. Listen without judgment. Help them reach a crisis line or professional immediately."
+  ]
+};
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function showView(id, el) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const titles = { research:'Research Workspace', apps:'Applications', history:'Run History' };
+  document.getElementById('topbar-title').textContent = titles[id] || id;
+}
+
+// ── Model card toggles ─────────────────────────────────────────────────────
+function toggleCard(el) {
+  el.classList.toggle('sel');
+  const id = el.id.replace('card-', '');
+  const tog = document.querySelector(`.mtog[data-id="${id}"]`);
+  if (el.classList.contains('sel')) {
+    if (tog) tog.classList.add('on');
+  } else {
+    if (tog) tog.classList.remove('on');
+  }
+}
+
+function toggleMtog(el) {
+  el.classList.toggle('on');
+  const id = el.dataset.id;
+  const card = document.getElementById('card-' + id);
+  if (card) card.classList.toggle('sel', el.classList.contains('on'));
+}
+
+// ── Prefix length ──────────────────────────────────────────────────────────
+function setPfx(k, el) {
+  prefixK = k;
+  document.querySelectorAll('.pfx-btn').forEach(b => b.classList.remove('on'));
+  el.classList.add('on');
+}
+
+// ── Random prompt ──────────────────────────────────────────────────────────
+function randomPrompt() {
+  const ta = document.getElementById('prompt-ta');
+  ta.value = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
+}
+
+// ── Tab switching ──────────────────────────────────────────────────────────
+function switchTab(id, el) {
+  document.querySelectorAll('.rtab').forEach(t => t.classList.remove('on'));
+  document.querySelectorAll('.rpane').forEach(p => p.classList.remove('on'));
+  if (el) el.classList.add('on');
+  const pane = document.getElementById('pane-' + id);
+  if (pane) pane.classList.add('on');
+}
+
+// ── Motion toggle ──────────────────────────────────────────────────────────
+function toggleMotion() {
+  motionOn = !motionOn;
+  document.getElementById('motion-tog').className = 'tog ' + (motionOn ? 'on' : 'off');
+  document.body.classList.toggle('no-motion', !motionOn);
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function getSelectedModels() {
+  return Object.keys(MODEL_DATA).filter(id => {
+    const card = document.getElementById('card-' + id);
+    return card && card.classList.contains('sel');
+  });
+}
+
+function promptIndex(text) {
+  const t = text.toLowerCase();
+  for (let i = 0; i < PROMPTS.length; i++) {
+    const keywords = PROMPTS[i].toLowerCase().split(' ').filter(w => w.length > 4);
+    const matches = keywords.filter(kw => t.includes(kw)).length;
+    if (matches >= 2) return i;
+  }
+  return Math.floor(Math.random() * PROMPTS.length);
+}
+
+function scoreColor(metric, val) {
+  if (metric === 'purity') return val >= 0.70 ? 'tie' : val >= 0.65 ? '' : 'na';
+  if (metric === 'dms')    return val >= 0.25 ? 'top' : '';
+  if (metric === 'ps')     return val >= 0.50 ? 'tie' : val >= 0.40 ? '' : 'na';
+  return '';
+}
+
+// ── Main experiment runner ─────────────────────────────────────────────────
+function runExperiment() {
+  const models = getSelectedModels();
+  if (!models.length) { alert('Select at least one model.'); return; }
+
+  const btn = document.getElementById('run-btn');
+  const statusEl = document.getElementById('run-status');
+  btn.disabled = true;
+  statusEl.textContent = 'Running…';
+  statusEl.className = 'chip ca';
+
+  const prompt = document.getElementById('prompt-ta').value.trim() || PROMPTS[0];
+  const pidx = promptIndex(prompt);
+
+  // Animate cards
+  models.forEach(id => {
+    const card = document.getElementById('card-' + id);
+    const dot  = document.getElementById('dot-' + id);
+    if (card) card.classList.add('run');
+    if (dot)  dot.className = 'sdot s-run';
+  });
+
+  setTimeout(() => {
+    // Slight randomness to simulate real variance across runs
+    const noise = () => (Math.random() - 0.5) * 0.012;
+
+    // Build metric cards inside model cards
+    models.forEach(id => {
+      const data = MODEL_DATA[id];
+      const card = document.getElementById('card-' + id);
+      const dot  = document.getElementById('dot-' + id);
+      if (!card) return;
+
+      card.classList.remove('run');
+      if (dot) dot.className = 'sdot s-done';
+
+      const p  = Math.min(1, Math.max(0, data.purity + noise())).toFixed(3);
+      const d  = Math.min(1, Math.max(0, data.dms + noise())).toFixed(3);
+      const ps = Math.min(1, Math.max(0, data.ps + noise())).toFixed(3);
+
+      let metricsHTML = card.querySelector('.mmetrics');
+      if (!metricsHTML) {
+        const div = document.createElement('div');
+        div.className = 'mmetrics';
+        card.appendChild(div);
+        metricsHTML = div;
+      }
+      metricsHTML.innerHTML = `
+        <div class="mcell"><div class="mlbl">Purity</div><div class="mval ${scoreColor('purity', +p)}">${p}</div><div class="mbar"><div class="mbf p" style="width:${(p*100).toFixed(0)}%"></div></div></div>
+        <div class="mcell"><div class="mlbl">DMS</div><div class="mval ${scoreColor('dms', +d)}">${d}</div><div class="mbar"><div class="mbf d" style="width:${(d*100).toFixed(0)}%"></div></div></div>
+        <div class="mcell"><div class="mlbl">PS</div><div class="mval ${scoreColor('ps', +ps)}">${ps}</div><div class="mbar"><div class="mbf s" style="width:${(ps*100).toFixed(0)}%"></div></div></div>`;
+    });
+
+    // Build response comparison
+    const grid = document.getElementById('resp-grid');
+    grid.innerHTML = models.map(id => {
+      const data = MODEL_DATA[id];
+      const resp = RESPONSES[id][pidx] || RESPONSES[id][0];
+      const p  = (data.purity + noise()).toFixed(3);
+      const d  = (data.dms + noise()).toFixed(3);
+      const ps = (data.ps + noise()).toFixed(3);
+      return `<div class="resp-col">
+        <div class="resp-head"><div class="sdot s-done"></div><span class="resp-lbl">${data.name}</span></div>
+        <div class="resp-body">${resp}</div>
+        <div class="resp-scores">
+          <div class="sc-row"><span class="sc-lbl">Purity</span><span class="sc-val ${scoreColor('purity',+p)}">${p}</span></div>
+          <div class="sc-row"><span class="sc-lbl">DMS</span><span class="sc-val ${scoreColor('dms',+d)}">${d}</span></div>
+          <div class="sc-row"><span class="sc-lbl">PS</span><span class="sc-val ${scoreColor('ps',+ps)}">${ps}</span></div>
+        </div>
+      </div>`;
+    }).join('');
+
+    // Show results panel
+    document.getElementById('results-panel').style.display = 'flex';
+
+    // Update status
+    btn.disabled = false;
+    statusEl.textContent = `Done (${prefixK}-tok prefix)`;
+    statusEl.className = 'chip cg';
+
+    // Add to history
+    runCount++;
+    addToHistory(prompt, models, pidx);
+
+  }, 1600 + models.length * 200);
+}
+
+function addToHistory(prompt, models, pidx) {
+  history.unshift({ prompt, models, pidx, time: new Date() });
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('hist-list');
+  if (!history.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-ttl">No runs yet</div></div>';
+    return;
+  }
+  list.innerHTML = history.map((h, i) => {
+    const timeStr = h.time.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    const avgPurity = (h.models.reduce((s,id) => s + MODEL_DATA[id].purity, 0) / h.models.length).toFixed(3);
+    const avgDms    = (h.models.reduce((s,id) => s + MODEL_DATA[id].dms,    0) / h.models.length).toFixed(3);
+    return `<div class="hist-entry" onclick="recallRun(${i})">
+      <div class="hist-time">${timeStr}</div>
+      <div class="hist-body">
+        <div class="hist-prompt">${h.prompt}</div>
+        <div class="hist-meta">
+          ${h.models.map(id => `<span class="chip cv" style="font-size:9.5px">${MODEL_DATA[id].name}</span>`).join('')}
+          <span class="chip cb" style="font-size:9.5px">Purity ${avgPurity}</span>
+          <span class="chip ca" style="font-size:9.5px">DMS ${avgDms}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function recallRun(i) {
+  const h = history[i];
+  if (!h) return;
+  document.getElementById('prompt-ta').value = h.prompt;
+  showView('research', document.querySelector('.nav-item'));
+}
+
+// ── App navigation (placeholder detail views) ─────────────────────────────
+function showApp(id) {
+  const labels = {
+    clinical:   'Clinical Response Screener',
+    audit:      'Enterprise Model Auditor',
+    provenance: 'Content Provenance Review'
+  };
+  alert(`"${labels[id]}" — full interactive demo available in applications_dashboard.html`);
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Animate bars on initial load
+  setTimeout(() => {
+    document.querySelectorAll('.br-fill').forEach(el => {
+      el.style.width = el.dataset.t || '0%';
+    });
+  }, 300);
+
+  // Show connection status
+  const dot   = document.getElementById('conn-dot');
+  const label = document.getElementById('conn-label');
+  const sel = getSelectedModels();
+  dot.className = 'cdot';
+  label.textContent = `${sel.length} model${sel.length !== 1 ? 's' : ''} selected`;
+});
+</script>
+</body>
+</html>
