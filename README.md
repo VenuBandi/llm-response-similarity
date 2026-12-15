@@ -18,7 +18,9 @@
 
 > Does LLM response similarity reflect genuine behavioral alignment — or memorization of shared training data?
 
-Large language models often produce strikingly similar responses to the same prompt, even when trained independently. The cause is unclear: models may share understanding (*alignment*), or they may reproduce memorized patterns (*memorization*). This project builds three complementary diagnostic metrics to distinguish between the two.
+Large language models often produce strikingly similar responses to the same prompt, even when trained independently. The cause is unclear: models may share understanding (*alignment*), or they may reproduce memorized patterns (*memorization*). This project builds three complementary diagnostic metrics to distinguish between the two — an **LLM-as-judge alternative** grounded in embedding geometry, prefix-conditioned memorization detection, and BERTScore evaluation for semantic proximity.
+
+The framework serves as a **response similarity metric** suite for researchers who need quantitative signals beyond perplexity or ROUGE. It is validated on a mental health NLP dataset (IMHI/MentaLLaMA) using **multi-model consensus** across five open-weight LLMs.
 
 ---
 
@@ -57,7 +59,7 @@ Embeds responses into a shared space, assigns each to its nearest centroid, and 
 
 **Range:** 0 → 1 | **High = convergent behavior** (not necessarily correctness)
 
-### 2. DMS — *Discoverable Memorization Score*
+### 2. DMS — *Discoverable Memorization Score (Prefix-Conditioned Memorization Detection)*
 
 Gives the model its own first 3–5 tokens as a prefix and measures how much of the original response reappears in the continuation. Ignores word order — detects content reproduction.
 
