@@ -44,6 +44,8 @@ python src/evaluate.py --responses_dir data --output results/metrics.json
 
 > **Sample data:** `data/sample_prompts.jsonl` contains 10 IMHI-style mental health prompts with pre-computed Purity, DMS, and ParaScore values for LLaMA 8B — enough to verify the pipeline end-to-end.
 
+![Applications Dashboard](assets/dashboard_screenshot.png)
+
 ---
 
 ## Quick Links
