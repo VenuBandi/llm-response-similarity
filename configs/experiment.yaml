@@ -1,0 +1,59 @@
+# Experiment configuration — LLM Response Similarity Study
+# DATA 606 Capstone, UMBC Fall 2026
+
+experiment:
+  name: "imhi_5tok_k10"
+  dataset: "IMHI / MentaLLaMA"
+  n_prompts: 3000
+  seed: 42
+
+models:
+  - id: llama
+    name: "LLaMA 8B"
+    family: "meta-llama/Llama-2-8b-chat-hf"
+  - id: ministral
+    name: "Ministral 8B"
+    family: "mistralai/Ministral-8B-Instruct-2410"
+  - id: mistral
+    name: "Mistral 7B"
+    family: "mistralai/Mistral-7B-v0.1"
+  - id: phi
+    name: "Phi-3.5 Mini"
+    family: "microsoft/Phi-3.5-mini-instruct"
+  - id: pythia
+    name: "Pythia 7B"
+    family: "EleutherAI/pythia-6.9b-deduped"
+
+generation:
+  temperature: 0.7
+  top_p: 0.9
+  top_k: 50
+  max_new_tokens: 256
+  do_sample: true
+
+purity:
+  n_clusters: 10
+  encoder: "all-MiniLM-L6-v2"
+
+dms:
+  prefix_lengths: [3, 4, 5]
+  tokenizer: "model-specific"
+  aggregation: "mean_over_prefix_lengths"
+
+parascore:
+  lambda: 0.6         # domain-tuned for IMHI mental health dataset
+  gamma: 0.5          # cosine distance normalization
+  encoder: "all-MiniLM-L6-v2"
+  bertscore_lang: "en"
+
+thresholds:
+  purity_gate: 0.70         # deployment gate
+  dms_clinical_flag: 0.250  # route for clinical review
+  parascore_copy_paste: 0.35
+  parascore_paraphrase: 0.45
+  dms_gap_provenance: 0.20  # flag for content provenance review
+
+output:
+  dir: "results/"
+  format: "json"
+  per_prompt_scores: true
